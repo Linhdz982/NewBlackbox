@@ -13,19 +13,25 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-          cache: gradle
 
       - uses: android-actions/setup-android@v3
 
-      - name: Install NDK
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "ndk;29.0.13846066"
+      - name: Accept licenses
+        run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Build debug APK
         run: |
+          set -o pipefail
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug
+          ./gradlew assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Show error summary
+        if: failure()
+        run: |
+          echo '### Build error (last lines)' >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
+          grep -n -i -m 15 -B2 -A8 'what went wrong\|error:\|FAILURE' build.log | tail -60 >> $GITHUB_STEP_SUMMARY || tail -40 build.log >> $GITHUB_STEP_SUMMARY
+          echo '```' >> $GITHUB_STEP_SUMMARY
 
       - uses: actions/upload-artifact@v4
         with:
