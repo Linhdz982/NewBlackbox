@@ -14,8 +14,12 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - name: Accept licenses
-        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+      - name: Accept licenses and install NDK
+        run: |
+          SDKM=$(ls $ANDROID_HOME/cmdline-tools/*/bin/sdkmanager | head -n 1)
+          echo "Using $SDKM"
+          yes | $SDKM --licenses > /dev/null || true
+          $SDKM "ndk;29.0.13846066"
 
       - name: Build debug APK
         run: |
